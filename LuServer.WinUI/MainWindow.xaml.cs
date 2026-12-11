@@ -201,15 +201,15 @@ public sealed partial class MainWindow : Window
 
         var stats = new Grid { ColumnSpacing = 10 };
         for (var i = 0; i < 4; i++) stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        stats.Children.Add(StatCard("devices online", online.ToString(), Color.FromArgb(255, 80, 220, 140)));
-        Grid.SetColumn(stats.Children[^1], 0);
-        stats.Children.Add(StatCard("tunnel", Engine.Tunnel?.State ?? "stopped",
-            (Engine.Tunnel?.State ?? "") == "running" ? Color.FromArgb(255, 120, 170, 255) : Color.FromArgb(255, 240, 120, 120)));
-        Grid.SetColumn(stats.Children[^1], 1);
-        stats.Children.Add(StatCard("pending requests", pending.ToString(), Color.FromArgb(255, 255, 200, 90)));
-        Grid.SetColumn(stats.Children[^1], 2);
-        stats.Children.Add(StatCard("premium items", Engine.Catalog.Items.Count.ToString(), Color.FromArgb(255, 220, 140, 255)));
-        Grid.SetColumn(stats.Children[^1], 3);
+        var c0 = StatCard("devices online", online.ToString(), Color.FromArgb(255, 80, 220, 140));
+        stats.Children.Add(c0); Grid.SetColumn(c0, 0);
+        var c1 = StatCard("tunnel", Engine.Tunnel?.State ?? "stopped",
+            (Engine.Tunnel?.State ?? "") == "running" ? Color.FromArgb(255, 120, 170, 255) : Color.FromArgb(255, 240, 120, 120));
+        stats.Children.Add(c1); Grid.SetColumn(c1, 1);
+        var c2 = StatCard("pending requests", pending.ToString(), Color.FromArgb(255, 255, 200, 90));
+        stats.Children.Add(c2); Grid.SetColumn(c2, 2);
+        var c3 = StatCard("premium items", Engine.Catalog.Items.Count.ToString(), Color.FromArgb(255, 220, 140, 255));
+        stats.Children.Add(c3); Grid.SetColumn(c3, 3);
         root.Children.Add(stats);
 
         // Devices
@@ -437,7 +437,7 @@ public sealed partial class MainWindow : Window
             list.Children.Add(Card(p));
         }
         if (Engine.Catalog.Items.Count == 0)
-            list.Children.Add(new TextBlock { Text = "Library is empty — add item folders next to the app.", FontSize = 13, Foreground = Colors.Gray });
+            list.Children.Add(new TextBlock { Text = "Library is empty — add item folders next to the app.", FontSize = 13, Foreground = new SolidColorBrush(Colors.Gray) });
         root.Children.Add(list);
         return root;
     }

@@ -14,7 +14,7 @@ public partial class App : Application
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        var exeDir = AppContext.BaseDirectory;
+        var exeDir = System.AppContext.BaseDirectory;
         var configPath = System.IO.Path.Combine(exeDir, "config.json");
         var config = LuServer.Core.ServerConfig.LoadOrCreate(configPath);
         Engine = new LuServer.Core.LuServerEngine(config, configPath);
