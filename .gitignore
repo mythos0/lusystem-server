@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+stage/
+artifacts/
+*.user
+.vs/
+config.json
+data/
+PremiumLibrary/
+tools/
+*.zip

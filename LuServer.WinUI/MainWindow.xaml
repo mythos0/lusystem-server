@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="LuServer.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="LuServer — LuSystem control center">
+
+    <Grid x:Name="RootGrid" RowSpacing="8" Padding="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- header -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Background="#FF1B7A43" CornerRadius="8" Padding="10,4">
+                    <TextBlock Text="LuServer" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                </Border>
+                <TextBlock x:Name="HeaderStatus" Text="starting…" FontSize="13" VerticalAlignment="Center" Foreground="#888"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="BtnTunnel" Content="Restart tunnel" Click="OnRestartTunnel"/>
+                <Button x:Name="BtnRefresh" Content="Refresh" Click="OnRefresh"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- nav + content -->
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="NavPanel" Grid.Column="0" Spacing="4"/>
+            <ScrollViewer Grid.Column="1">
+                <StackPanel x:Name="ContentHost" Spacing="10"/>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

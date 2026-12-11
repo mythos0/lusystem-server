@@ -1,0 +1,51 @@
+name: Release build
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & attach LuServer package
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run Core tests
+        run: dotnet test tests/LuServer.Core.Tests/LuServer.Core.Tests.csproj -c Release
+
+      - name: Publish WinUI dashboard (self-contained)
+        run: dotnet publish LuServer.WinUI/LuServer.WinUI.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true -o publish/winui
+
+      - name: Publish headless console host
+        run: dotnet publish LuServer.Headless/LuServer.Headless.csproj -c Release -r win-x64 --self-contained true -o publish/headless
+
+      - name: Stage package
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.release.tag_name }}"
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "v0.0.0-dev" }
+          $pkg = "LuServer-$ver-win-x64"
+          New-Item -ItemType Directory -Force -Path "stage/$pkg" | Out-Null
+          Copy-Item -Recurse -Force publish/winui/* "stage/$pkg/LuServer/"
+          Copy-Item -Recurse -Force publish/headless/* "stage/$pkg/LuServer-Headless/"
+          New-Item -ItemType Directory -Force -Path "stage/$pkg/LuServer/PremiumLibrary" | Out-Null
+          "Place premium item folders here (meta.json + item.obj + icon.png)." | Out-File "stage/$pkg/LuServer/PremiumLibrary/README.txt"
+          Copy-Item README.md "stage/$pkg/README.md"
+          Copy-Item LICENSE "stage/$pkg/LICENSE"
+          Compress-Archive -Force -Path "stage/$pkg" -DestinationPath "$pkg.zip"
+          Get-FileHash "$pkg.zip" -Algorithm SHA256 | Out-File "checksums.txt"
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            LuServer-*-win-x64.zip
+            checksums.txt
