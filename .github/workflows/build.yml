@@ -1,0 +1,85 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Core tests + headless publish (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Core test suite (LXA vectors, gifts, integration)
+        run: dotnet test tests/LuServer.Core.Tests/LuServer.Core.Tests.csproj -c Release --nologo
+
+      - name: Publish headless host (win-x64, self-contained single file)
+        run: >
+          dotnet publish LuServer.Headless/LuServer.Headless.csproj
+          -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+          -o publish/headless-win-x64 --nologo
+
+      - name: Publish headless host (linux-x64, self-contained single file)
+        run: >
+          dotnet publish LuServer.Headless/LuServer.Headless.csproj
+          -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+          -o publish/headless-linux-x64 --nologo
+
+      - name: Smoke test headless host
+        run: |
+          cd publish/headless-linux-x64
+          LUSERVER_PORT=4891 LUSERVER_ADMIN_TOKEN=ci-smoke ./LuServer.Headless > /tmp/headless.log 2>&1 &
+          HPID=$!
+          sleep 5
+          curl -sf --max-time 5 http://127.0.0.1:4891/api/ping | grep -q '"ok":true' || { echo "ping failed"; kill $HPID; exit 1; }
+          curl -sf --max-time 5 -H "Authorization: Bearer ci-smoke" http://127.0.0.1:4891/admin/state | grep -q '"devices"' || { echo "admin state failed"; kill $HPID; exit 1; }
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:4891/admin/state)
+          [ "$CODE" = "401" ] || { echo "expected 401 without token, got $CODE"; kill $HPID; exit 1; }
+          kill $HPID
+          echo "smoke test passed"
+
+      - name: Upload headless artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-binaries
+          path: publish/
+          retention-days: 5
+
+  winui-dashboard:
+    name: WinUI dashboard build (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish WinUI dashboard (win-x64, unpackaged, self-contained)
+        run: >
+          dotnet publish LuServer.WinUI/LuServer.WinUI.csproj
+          -c Release -r win-x64 --self-contained true
+          -o publish/winui-win-x64 --nologo
+
+      - name: Verify dashboard exe exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "publish/winui-win-x64/LuServer.WinUI.exe")) {
+            Get-ChildItem publish/winui-win-x64 | Select-Object Name | Out-String
+            throw "LuServer.WinUI.exe not found"
+          }
+          "WinUI exe OK: " + (Get-Item publish/winui-win-x64/LuServer.WinUI.exe).Length + " bytes"
+
+      - name: Upload dashboard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winui-win-x64
+          path: publish/winui-win-x64/
+          retention-days: 5

@@ -1,4 +1,5 @@
 using LuServer.Core;
+using Microsoft.Extensions.Hosting;
 
 // ---------------------------------------------------------------------------
 // LuServer headless host — runs the full server engine + device/admin API on
